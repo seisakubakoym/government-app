@@ -1,0 +1,937 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>政府アプリ</title>
+<style>
+  :root{
+    --bg:#ffffff; --surface:#ffffff; --ink:#000000; --line:#000000;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    line-height:1.65; padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button{font:inherit;cursor:pointer}
+  .app{display:grid;grid-template-columns:274px 1fr;max-width:1180px;margin:0 auto;min-height:100dvh}
+  .side{background:#ffffff;color:#000000;padding:20px;position:sticky;top:0;height:100dvh;overflow-y:auto;border-right:1px solid #000000}
+  .capgroup{border:1px solid #000000;border-radius:16px;padding:8px;margin-bottom:12px;background:#ffffff}
+  .cap-toggle{width:100%;background:#ffffff;border:0;color:#000000;text-align:left;font-weight:700;
+    padding:10px 12px;border-radius:12px;min-height:2.75rem}
+  .cap-toggle:hover{background:#000000;color:#ffffff}
+  .cap-toggle:focus-visible,.nav button:focus-visible{outline:3px solid #000000;outline-offset:2px}
+  .nav{display:none;flex-direction:column;margin-top:4px}
+  .nav.open{display:flex}
+  .nav button{background:#ffffff;border:0;color:#000000;text-align:left;padding:10px 12px;
+    border-radius:12px;min-height:2.75rem}
+  .nav button:hover{background:#000000;color:#ffffff}
+  .nav button[aria-current="page"]{background:#000000;color:#ffffff;font-weight:700}
+  main{padding:24px;min-width:0;display:flex;flex-direction:column;gap:20px}
+  .screen{display:none;flex-direction:column;gap:20px}
+  .screen.active{display:flex}
+  h1{font-size:1.875rem;margin:0;line-height:1.35}
+  .card{background:var(--surface);border:1px solid #000000;border-radius:16px;padding:28px}
+  .card h2{font-size:1.25rem;margin:0}
+  .pill{border-radius:999px;padding:8px 20px;font-weight:700;min-height:2.75rem;background:#ffffff;color:#000000}
+  .pill.navy,.pill.teal{border:1px solid #000000;color:#000000}
+  .pill.navy[aria-pressed="true"],.pill.teal[aria-pressed="true"]{background:#000000;color:#ffffff}
+  .pill.solid{background:#000000;color:#ffffff;border:1px solid #000000}
+  .pill:disabled{background:#ffffff;color:#000000;border:1px dashed #000000;cursor:not-allowed}
+  .yearpick{display:flex;flex-wrap:wrap;gap:8px}
+  .yearpick button{border:1px solid #000000;background:#ffffff;color:#000000;
+    border-radius:999px;padding:6px 16px;min-height:2.75rem;font-variant-numeric:tabular-nums}
+  .yearpick button[aria-pressed="true"]{background:#000000;color:#ffffff;font-weight:700}
+  .segment{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .barchart{display:flex;align-items:flex-end;gap:24px;margin-top:24px}
+  .barcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;
+    background:none;border:0;color:#000000;padding:0;min-width:0}
+  .barcol .v{font-size:.875rem;font-weight:700;color:#000000;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .barcol .fill{display:block;width:100%;max-width:64px;border-radius:8px 8px 0 0}
+  .barcol .y{color:#000000;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .barcol[aria-current="true"] .y{color:#000000;font-weight:700}
+  .charttotal{font-weight:700;margin:16px 0 0;font-variant-numeric:tabular-nums}
+  .dot{width:12px;height:12px;border-radius:3px;flex:none;display:inline-block}
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{padding:12px 0;border-top:1px solid #000000}
+  .rows li:first-child{border-top:0}
+  .rows .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .rows .lab{font-weight:700;display:flex;align-items:center;gap:8px}
+  .rows .amt{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rows .pc{margin-left:8px;font-size:.875rem;font-weight:400;color:#000000}
+  .total{font-size:1.125rem;font-weight:700;margin:8px 0 0;font-variant-numeric:tabular-nums}
+  .dist{position:relative;height:16px;border-radius:999px;margin-top:32px;
+    background:linear-gradient(90deg,#c9d6e8,#0f2a4a)}
+  .dist .pinlab{position:absolute;top:-28px;transform:translateX(-50%);white-space:nowrap;
+    font-size:.875rem;font-weight:700;color:#c73e2e}
+  .dist .pin{position:absolute;top:50%;width:6px;height:24px;border-radius:3px;background:#c73e2e;
+    transform:translate(-50%,-50%)}
+  .distlab{display:flex;justify-content:space-between;color:#000000;font-size:.875rem;margin-top:8px}
+  .medical{display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin-top:16px;font-size:1.125rem}
+  .medical .t{display:block;font-size:.875rem;color:#000000}
+  .big{font-size:1.5rem;font-weight:700;margin:12px 0 0;font-variant-numeric:tabular-nums}
+  .safety{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .safety li{background:#ffffff;border:1px solid #000000;border-radius:12px;padding:16px;font-weight:700}
+  .budgetstack{display:flex;height:40px;border-radius:8px;overflow:hidden;margin:16px 0}
+  .wishbar{display:flex;height:24px;border-radius:8px;overflow:hidden;background:#ffffff;border:1px solid #000000;margin-top:16px}
+  .wishbar i{display:block;height:100%}
+  .wish{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+  .wish .w{display:flex;align-items:center;gap:12px}
+  .wish label{width:112px;flex:none;font-weight:700}
+  .wish input[type=range]{flex:1;min-width:0;height:36px;accent-color:#000000;margin:0}
+  .wish .val{width:40px;flex:none;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .wishbtns{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  .msg{display:none;background:#ffffff;color:#000000;border:1px solid #000000;font-weight:700;border-radius:12px;padding:16px;margin:16px 0 0}
+  .msg.show{display:block}
+  .cardhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .status{color:#000000;font-weight:700;font-size:.875rem;white-space:nowrap}
+  .meta{color:#000000;margin:8px 0 0}
+  .choices{display:grid;gap:8px;margin-top:16px}
+  .choices.two{grid-template-columns:1fr 1fr}
+  .choice{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;
+    background:#ffffff;border:1px solid #000000;border-radius:12px;padding:14px 16px;
+    color:#000000;text-align:left;min-height:2.75rem}
+  .choice .name{font-weight:700}
+  .choice .sub{color:#000000;font-size:.875rem;white-space:nowrap}
+  .choice:hover{background:#000000;color:#ffffff}
+  .choice:hover .sub{color:#ffffff}
+  .choice:focus-visible{outline:3px solid #000000;outline-offset:2px}
+  .choice[aria-pressed="true"]{background:#000000;border-color:#000000;color:#ffffff}
+  .choice[aria-pressed="true"] .sub{color:#ffffff}
+  .choices.two .choice{justify-content:center;font-weight:700}
+  .choice:disabled{cursor:default;background:#ffffff;color:#000000;border-style:dashed}
+  .choice[aria-pressed="true"]:disabled{background:#000000;color:#ffffff;border-style:solid}
+  .choice[aria-pressed="true"]:disabled .sub{color:#ffffff}
+  .votebtns{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+  .progress{height:16px;border-radius:999px;background:#ffffff;border:1px solid #000000;overflow:hidden;margin-top:16px}
+  .progress i{display:block;height:100%;background:#000000;border-radius:999px}
+  .signcount{font-weight:700;margin:12px 0 0;font-variant-numeric:tabular-nums}
+  .signcount .need{color:#000000;font-weight:400;font-size:.875rem;margin-left:8px}
+  .listitems{display:grid;gap:8px;margin-top:16px}
+  .listitem{display:flex;align-items:center;gap:12px;width:100%;background:#ffffff;
+    border:1px solid #000000;border-radius:12px;padding:14px 16px;color:#000000;
+    text-align:left;min-height:2.75rem}
+  .listitem .name{font-weight:700}
+  .listitem .sub{color:#000000;font-size:.875rem;white-space:nowrap;margin-left:auto;
+    font-variant-numeric:tabular-nums}
+  .listitem .chev{color:#000000;font-size:1.25rem;line-height:1;margin-left:auto}
+  .listitem .sub + .chev{margin-left:0}
+  .listitem:hover{background:#000000;color:#ffffff}
+  .listitem:hover .sub,.listitem:hover .chev{color:#ffffff}
+  .listitem:focus-visible{outline:3px solid #000000;outline-offset:2px}
+  .backbtn{align-self:flex-start}
+  .topbtns{display:flex;flex-wrap:wrap;gap:12px}
+  .noticeitems{display:grid;gap:8px;margin-top:16px}
+  .noticeitem{display:flex;align-items:center;gap:12px;border:1px solid #000000;
+    border-radius:12px;padding:14px 16px;min-height:2.75rem}
+  .noticeitem .name{font-weight:700}
+  .noticeitem .sub{color:#000000;font-size:.875rem;white-space:nowrap;margin-left:auto}
+  .homedesc{margin:8px 0 0}
+  @media (max-width:767px){
+    .app{grid-template-columns:1fr;min-height:0}
+    .side{position:static;height:auto;overflow:visible;border-right:0;border-bottom:1px solid #000000}
+    main{padding:16px 16px 64px}
+    .card{padding:20px}
+    .barchart{gap:12px}
+    .barcol .v{font-size:.75rem}
+    .safety{grid-template-columns:1fr}
+    .wish label{width:88px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <nav aria-label="メニュー" id="sidenav"></nav>
+  </aside>
+
+  <main id="main">
+    <section class="screen" id="scr-soon">
+      <button type="button" class="pill navy backbtn" data-goto="adminhome">← ホーム</button>
+      <h1 id="soonTitle"></h1>
+    </section>
+
+    <section class="screen active" id="scr-home">
+      <h1>ホーム</h1>
+      <div class="card">
+        <h2>できること</h2>
+        <p class="homedesc">負担額・給付額の確認、予算配分要望の提出</p>
+      </div>
+      <div class="card">
+        <h2>通知</h2>
+        <div class="noticeitems">
+          <div class="noticeitem"><span class="name">2026年の負担額・給付額を更新</span></div>
+          <div class="noticeitem"><span class="name">予算配分要望</span><span class="sub">受付中</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>負担額・給付額</h2>
+        <div class="segment" role="group" aria-label="切替">
+          <button type="button" class="pill navy" data-chart="burden" aria-pressed="true">負担額</button>
+          <button type="button" class="pill teal" data-chart="benefit" aria-pressed="false">給付額</button>
+        </div>
+        <div class="barchart" id="barChart" role="group" aria-label="年別棒グラフ"></div>
+        <p class="charttotal" id="chartTotal"></p>
+        <p style="margin:16px 0 0"><button type="button" class="pill navy" id="chartDetailBtn">詳細</button></p>
+      </div>
+      <div class="card">
+        <div class="listitems" style="margin-top:0">
+          <button type="button" class="listitem" data-goto="burden"><span class="name">負担額</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="benefit"><span class="name">給付額</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="wish"><span class="name">予算配分要望</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-burden">
+      <button type="button" class="pill navy backbtn" data-goto="home">← ホーム</button>
+      <h1>負担額</h1>
+      <div class="yearpick" role="group" aria-label="年度"></div>
+      <div class="card">
+        <h2>内訳</h2>
+        <div class="budgetstack" id="burdenStack" aria-hidden="true"></div>
+        <ul class="rows" id="burdenRows"></ul>
+        <p class="total">合計 <span id="burdenTotal">–</span></p>
+      </div>
+      <div class="card">
+        <h2>納税額分布</h2>
+        <div class="dist" aria-hidden="true">
+          <span class="pinlab" id="distLabel"></span>
+          <span class="pin" id="distPin"></span>
+        </div>
+        <div class="distlab"><span>低額</span><span>高額</span></div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-benefit">
+      <button type="button" class="pill navy backbtn" data-goto="home">← ホーム</button>
+      <h1>給付額</h1>
+      <div class="yearpick" role="group" aria-label="年度"></div>
+      <div class="card">
+        <h2>医療給付</h2>
+        <div class="medical">
+          <span><span class="t">医療費総額</span><strong id="medTotal">–</strong></span>
+          <span><span class="t">自己負担額（3割）</span><strong id="medSelf">–</strong></span>
+          <span><span class="t">保険給付額（7割）</span><strong id="medBenefit">–</strong></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>児童手当</h2>
+        <div class="medical">
+          <span><span class="t">対象児童</span><strong id="childCount">–</strong></span>
+          <span><span class="t">月額</span><strong id="childMonthly">–</strong></span>
+          <span><span class="t">年額</span><strong id="childYearly">–</strong></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>内訳</h2>
+        <div class="budgetstack" id="benefitStack" aria-hidden="true"></div>
+        <ul class="rows" id="benefitRows"></ul>
+        <p class="total">合計 <span id="benefitTotal">–</span></p>
+      </div>
+      <div class="card">
+        <h2>年金見込額</h2>
+        <p class="big"><span id="pension">–</span> / 月</p>
+      </div>
+      <div class="card">
+        <h2>社会保険</h2>
+        <ul class="safety">
+          <li>雇用保険</li>
+          <li>障害年金</li>
+          <li>遺族年金</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-fiscalhome">
+      <h1>ホーム</h1>
+      <div class="card">
+        <h2>できること</h2>
+        <p class="homedesc">国・地方自治体の歳入・歳出の確認</p>
+      </div>
+      <div class="card">
+        <h2>通知</h2>
+        <div class="noticeitems">
+          <div class="noticeitem"><span class="name">国の歳入・歳出内訳を更新</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="listitems" style="margin-top:0">
+          <button type="button" class="listitem" data-goto="budget"><span class="name">国の歳出入</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="local"><span class="name">地方自治体の歳出入</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-adminhome">
+      <h1>ホーム</h1>
+      <div class="card">
+        <h2>できること</h2>
+        <p class="homedesc">国・地方自治体の手続きの申請、検索</p>
+      </div>
+      <div class="card">
+        <h2>通知</h2>
+        <p class="meta">通知はありません</p>
+      </div>
+      <div class="card">
+        <div class="listitems" style="margin-top:0">
+          <button type="button" class="listitem" data-goto="soon" data-label="国の手続き"><span class="name">国の手続き</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="soon" data-label="地方自治体の手続き"><span class="name">地方自治体の手続き</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="soon" data-label="検索"><span class="name">検索</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-budget">
+      <button type="button" class="pill navy backbtn" data-goto="fiscalhome">← ホーム</button>
+      <h1>国の歳出入</h1>
+      <div class="card">
+        <h2>歳入内訳</h2>
+        <div class="budgetstack" id="revenueStack" aria-hidden="true"></div>
+        <ul class="rows" id="revenueList"></ul>
+      </div>
+      <div class="card">
+        <h2>歳出内訳</h2>
+        <div class="budgetstack" id="budgetStack" aria-hidden="true"></div>
+        <ul class="rows" id="budgetList"></ul>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-local">
+      <button type="button" class="pill navy backbtn" data-goto="fiscalhome">← ホーム</button>
+      <h1>地方自治体の歳出入</h1>
+    </section>
+
+    <section class="screen" id="scr-wish">
+      <button type="button" class="pill navy backbtn" data-goto="home">← ホーム</button>
+      <h1>予算配分要望</h1>
+      <div class="card">
+        <h2>国</h2>
+        <p class="charttotal"><span id="wishNationalTotal">0</span> / 100</p>
+        <div class="wishbar" id="wishNationalBar" aria-hidden="true"></div>
+        <div class="wish" id="wishNationalList"></div>
+        <div class="wishbtns">
+          <button type="button" class="pill navy" id="wishNationalEven">均等配分</button>
+          <button type="button" class="pill solid" id="wishNationalSend" disabled>提出</button>
+        </div>
+        <p class="msg" id="wishNationalMsg" role="status"></p>
+      </div>
+      <div class="card">
+        <h2>地方自治体</h2>
+        <p class="charttotal"><span id="wishLocalTotal">0</span> / 100</p>
+        <div class="wishbar" id="wishLocalBar" aria-hidden="true"></div>
+        <div class="wish" id="wishLocalList"></div>
+        <div class="wishbtns">
+          <button type="button" class="pill navy" id="wishLocalEven">均等配分</button>
+          <button type="button" class="pill solid" id="wishLocalSend" disabled>提出</button>
+        </div>
+        <p class="msg" id="wishLocalMsg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-votehome">
+      <h1>ホーム</h1>
+      <div class="card">
+        <h2>できること</h2>
+        <p class="homedesc">選挙・国民投票・住民投票の投票、首長解職請求の署名</p>
+      </div>
+      <div class="card">
+        <h2>通知</h2>
+        <div class="noticeitems">
+          <div class="noticeitem"><span class="name">衆議院議員総選挙</span><span class="sub">実施中</span></div>
+          <div class="noticeitem"><span class="name">憲法第9条改正案（国民投票）</span><span class="sub">実施中</span></div>
+          <div class="noticeitem"><span class="name">首長解職請求（市長）</span><span class="sub">実施中</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="listitems" style="margin-top:0">
+          <button type="button" class="listitem" data-goto="election"><span class="name">選挙の投票</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="referendum"><span class="name">国民投票・住民投票</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="signature"><span class="name">署名</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-election">
+      <button type="button" class="pill navy backbtn" data-goto="votehome">← ホーム</button>
+      <h1>選挙の投票</h1>
+      <div class="card">
+        <h2>実施中</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="election-shugiin"><span class="name">衆議院議員総選挙</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>実施予定</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="election-sangiin"><span class="name">参議院議員通常選挙</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>実施済</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="election-shicho"><span class="name">市長選挙</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-election-shugiin">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="election">← 一覧</button></div>
+      <h1>衆議院議員総選挙</h1>
+      <div class="card">
+        <div class="cardhead"><h2>衆議院議員総選挙</h2><span class="status">実施中</span></div>
+        <p class="meta">小選挙区</p>
+        <div class="choices" id="districtChoices" data-choice-group>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">山田 太郎</span><span class="sub">A党</span></button>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">佐藤 花子</span><span class="sub">B党</span></button>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">鈴木 一郎</span><span class="sub">C党</span></button>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">田中 次郎</span><span class="sub">無所属</span></button>
+        </div>
+        <p class="votebtns"><button type="button" class="pill solid" data-vote-for="districtChoices" disabled>投票</button></p>
+        <p class="msg" id="districtChoicesMsg" role="status"></p>
+      </div>
+      <div class="card">
+        <div class="cardhead"><h2>衆議院議員総選挙</h2><span class="status">実施中</span></div>
+        <p class="meta">比例代表</p>
+        <div class="choices" id="prChoices" data-choice-group>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">A党</span></button>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">B党</span></button>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">C党</span></button>
+          <button type="button" class="choice" aria-pressed="false"><span class="name">D党</span></button>
+        </div>
+        <p class="votebtns"><button type="button" class="pill solid" data-vote-for="prChoices" disabled>投票</button></p>
+        <p class="msg" id="prChoicesMsg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-election-sangiin">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="election">← 一覧</button></div>
+      <h1>参議院議員通常選挙</h1>
+      <div class="card">
+        <div class="cardhead"><h2>参議院議員通常選挙</h2><span class="status soon">実施予定</span></div>
+        <p class="meta">投票日 未定</p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-election-shicho">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="election">← 一覧</button></div>
+      <h1>市長選挙</h1>
+      <div class="card">
+        <div class="cardhead"><h2>市長選挙</h2><span class="status soon">実施済</span></div>
+        <p class="meta">投票済</p>
+        <p class="votebtns"><button type="button" class="pill solid" data-goto="election-shicho-result">結果を見る</button></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-election-shicho-result">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="election-shicho">← 戻る</button></div>
+      <h1>市長選挙　結果</h1>
+      <div class="card">
+        <div class="cardhead"><h2>結果</h2><span class="status soon">実施済</span></div>
+        <p class="meta">投票率 62.4%</p>
+        <div class="budgetstack" aria-hidden="true">
+          <i style="width:45.6%;background:#1b4470"></i>
+          <i style="width:36.0%;background:#0e7c74"></i>
+          <i style="width:18.4%;background:#b97a12"></i>
+        </div>
+        <ul class="rows">
+          <li><div class="top"><span class="lab"><span class="dot" aria-hidden="true" style="background:#1b4470"></span>高橋 健一<span class="status">当選</span></span><span class="amt">12,480票<span class="pc">45.6%</span></span></div></li>
+          <li><div class="top"><span class="lab"><span class="dot" aria-hidden="true" style="background:#0e7c74"></span>中村 美咲</span><span class="amt">9,860票<span class="pc">36.0%</span></span></div></li>
+          <li><div class="top"><span class="lab"><span class="dot" aria-hidden="true" style="background:#b97a12"></span>小林 誠</span><span class="amt">5,040票<span class="pc">18.4%</span></span></div></li>
+        </ul>
+        <p class="total">合計 27,380票</p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-referendum">
+      <button type="button" class="pill navy backbtn" data-goto="votehome">← ホーム</button>
+      <h1>国民投票・住民投票</h1>
+      <div class="card">
+        <h2>実施中</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="referendum-9jo"><span class="name">憲法第9条改正案</span><span class="sub">国民投票</span><span class="chev" aria-hidden="true">›</span></button>
+          <button type="button" class="listitem" data-goto="referendum-chiji"><span class="name">知事解職</span><span class="sub">住民投票</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>実施予定</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="referendum-shicho"><span class="name">市長解職</span><span class="sub">住民投票</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>実施済</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="referendum-chocho"><span class="name">町長解職</span><span class="sub">住民投票</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-referendum-9jo">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="referendum">← 一覧</button></div>
+      <h1>憲法第9条改正案</h1>
+      <div class="card">
+        <div class="cardhead"><h2>国民投票</h2><span class="status">実施中</span></div>
+        <p class="meta">憲法第9条改正案</p>
+        <div class="choices two" id="nationalChoices" data-choice-group>
+          <button type="button" class="choice" data-stance="approve" aria-pressed="false">賛成</button>
+          <button type="button" class="choice" data-stance="oppose" aria-pressed="false">反対</button>
+        </div>
+        <p class="votebtns"><button type="button" class="pill solid" data-vote-for="nationalChoices" disabled>投票</button></p>
+        <p class="msg" id="nationalChoicesMsg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-referendum-chiji">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="referendum">← 一覧</button></div>
+      <h1>知事解職</h1>
+      <div class="card">
+        <div class="cardhead"><h2>住民投票</h2><span class="status">実施中</span></div>
+        <p class="meta">知事解職</p>
+        <div class="choices two" id="recallChoices" data-choice-group>
+          <button type="button" class="choice" data-stance="approve" aria-pressed="false">賛成</button>
+          <button type="button" class="choice" data-stance="oppose" aria-pressed="false">反対</button>
+        </div>
+        <p class="votebtns"><button type="button" class="pill solid" data-vote-for="recallChoices" disabled>投票</button></p>
+        <p class="msg" id="recallChoicesMsg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-referendum-shicho">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="referendum">← 一覧</button></div>
+      <h1>市長解職</h1>
+      <div class="card">
+        <div class="cardhead"><h2>住民投票</h2><span class="status soon">実施予定</span></div>
+        <p class="meta">市長解職</p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-referendum-chocho">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="referendum">← 一覧</button></div>
+      <h1>町長解職</h1>
+      <div class="card">
+        <div class="cardhead"><h2>住民投票</h2><span class="status soon">実施済</span></div>
+        <p class="meta">町長解職</p>
+        <p class="votebtns"><button type="button" class="pill solid" data-goto="referendum-chocho-result">結果を見る</button></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-referendum-chocho-result">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="referendum-chocho">← 戻る</button></div>
+      <h1>町長解職　結果</h1>
+      <div class="card">
+        <div class="cardhead"><h2>結果</h2><span class="status reject">否決</span></div>
+        <p class="meta">投票率 58.3%</p>
+        <div class="budgetstack" aria-hidden="true">
+          <i style="width:42.1%;background:#0e7c74"></i>
+          <i style="width:57.9%;background:#c73e2e"></i>
+        </div>
+        <ul class="rows">
+          <li><div class="top"><span class="lab"><span class="dot" aria-hidden="true" style="background:#0e7c74"></span>賛成</span><span class="amt">3,210票<span class="pc">42.1%</span></span></div></li>
+          <li><div class="top"><span class="lab"><span class="dot" aria-hidden="true" style="background:#c73e2e"></span>反対</span><span class="amt">4,410票<span class="pc">57.9%</span></span></div></li>
+        </ul>
+        <p class="total">合計 7,620票</p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-signature">
+      <button type="button" class="pill navy backbtn" data-goto="votehome">← ホーム</button>
+      <h1>署名</h1>
+      <div class="card">
+        <h2>実施中</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="signature-shicho"><span class="name">首長解職請求（市長）</span><span class="sub">8,420 / 10,000</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>実施予定</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="signature-soncho"><span class="name">首長解職請求（村長）</span><span class="sub">0 / 800</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>実施済</h2>
+        <div class="listitems">
+          <button type="button" class="listitem" data-goto="signature-chiji"><span class="name">首長解職請求（知事）</span><span class="sub">25,000 / 25,000</span><span class="chev" aria-hidden="true">›</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-signature-shicho">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="signature">← 一覧</button></div>
+      <h1>首長解職請求（市長）</h1>
+      <div class="card">
+        <div class="cardhead"><h2>首長解職請求</h2><span class="status">実施中</span></div>
+        <p class="meta">市長</p>
+        <div class="progress" aria-hidden="true"><i id="signMayorBar" style="width:84.2%"></i></div>
+        <p class="signcount"><span id="signMayorCount">8,420</span><span class="need">/ 必要署名数 10,000（有権者の10%）</span></p>
+        <p class="votebtns"><button type="button" class="pill solid" data-sign="signMayor" data-count="8420" data-need="10000">署名する</button></p>
+        <p class="msg" id="signMayorMsg" role="status"></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-signature-soncho">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="signature">← 一覧</button></div>
+      <h1>首長解職請求（村長）</h1>
+      <div class="card">
+        <div class="cardhead"><h2>首長解職請求</h2><span class="status soon">実施予定</span></div>
+        <p class="meta">村長</p>
+        <div class="progress" aria-hidden="true"><i style="width:0%"></i></div>
+        <p class="signcount">0<span class="need">/ 必要署名数 800（有権者の10%）</span></p>
+        <p class="votebtns"><button type="button" class="pill solid" disabled>署名する</button></p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-signature-chiji">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="signature">← 一覧</button></div>
+      <h1>首長解職請求（知事）</h1>
+      <div class="card">
+        <div class="cardhead"><h2>首長解職請求</h2><span class="status">達成</span></div>
+        <p class="meta">知事</p>
+        <div class="progress" aria-hidden="true"><i style="width:100%"></i></div>
+        <p class="signcount">25,000<span class="need">/ 必要署名数 25,000（有権者の10%）</span></p>
+        <p class="votebtns">
+          <button type="button" class="pill solid" data-goto="signature-chiji-result">結果を見る</button>
+          <button type="button" class="pill navy" data-goto="referendum-chiji">住民投票へ</button>
+        </p>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-signature-chiji-result">
+      <div class="topbtns"><button type="button" class="pill navy backbtn" data-goto="signature-chiji">← 戻る</button></div>
+      <h1>首長解職請求（知事）　結果</h1>
+      <div class="card">
+        <div class="cardhead"><h2>結果</h2><span class="status">達成</span></div>
+        <p class="meta">知事</p>
+        <ul class="rows">
+          <li><div class="top"><span class="lab">提出署名数</span><span class="amt">26,430</span></div></li>
+          <li><div class="top"><span class="lab">有効署名数</span><span class="amt">25,812</span></div></li>
+          <li><div class="top"><span class="lab">必要署名数</span><span class="amt">25,000<span class="pc">有権者の10%</span></span></div></li>
+        </ul>
+        <p class="votebtns"><button type="button" class="pill solid" data-goto="referendum-chiji">住民投票へ</button></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+var COLORS = { incomeTax:"#1b4470", residentTax:"#2b6cb0", health:"#0e7c74", pension:"#5b4fa6",
+  employ:"#b97a12", consumption:"#c73e2e" };
+var BENEFIT_COLORS = ["#0e7c74", "#2b6cb0"];
+function burden(incomeTax, residentTax, health, pension, employ, consumption){
+  return [
+    {key:"incomeTax", name:"所得税", amt:incomeTax},
+    {key:"residentTax", name:"住民税", amt:residentTax},
+    {key:"health", name:"健康保険料", amt:health},
+    {key:"pension", name:"厚生年金保険料", amt:pension},
+    {key:"employ", name:"雇用保険料", amt:employ},
+    {key:"consumption", name:"消費税", amt:consumption}
+  ];
+}
+function benefits(medical){
+  return [
+    {name:"医療給付", amt:medical},
+    {name:"児童手当", amt:120000}
+  ];
+}
+var DATA = {
+  "2026": { dist:38, pension:148000, medTotal:86000,
+    burden:burden(102000,180000,208000,384000,25000,176000), benefits:benefits(60200) },
+  "2025": { dist:41, pension:141000, medTotal:64000,
+    burden:burden(94000,171000,201000,370000,24000,168000), benefits:benefits(44800) },
+  "2024": { dist:43, pension:134000, medTotal:58000,
+    burden:burden(88000,164000,194000,357000,23000,160000), benefits:benefits(40600) },
+  "2023": { dist:45, pension:127000, medTotal:92000,
+    burden:burden(81000,157000,187000,344000,22000,152000), benefits:benefits(64400) },
+  "2022": { dist:47, pension:120000, medTotal:51000,
+    burden:burden(75000,150000,180000,331000,21000,145000), benefits:benefits(35700) }
+};
+var YEARS = ["2022","2023","2024","2025","2026"];
+var BUDGET = [
+  {name:"社会保障", pc:33, color:"#0e7c74"},
+  {name:"国債費", pc:24, color:"#5b6b82"},
+  {name:"地方交付金", pc:17, color:"#2b6cb0"},
+  {name:"防衛費", pc:8, color:"#0f2a4a"},
+  {name:"公共事業費", pc:5, color:"#b97a12"},
+  {name:"教育・科学費", pc:5, color:"#5b4fa6"},
+  {name:"その他", pc:8, color:"#b23a6d"}
+];
+var REVENUE = [
+  {name:"消費税", pc:22, color:"#c73e2e"},
+  {name:"所得税", pc:20, color:"#1b4470"},
+  {name:"法人税", pc:17, color:"#2b6cb0"},
+  {name:"その他の税", pc:9, color:"#0e7c74"},
+  {name:"公債金", pc:25, color:"#5b6b82"},
+  {name:"その他収入", pc:7, color:"#b97a12"}
+];
+var GROUPS = [
+  {id:"tax", label:"税と社会保障", items:[
+    {id:"home", label:"ホーム"},
+    {id:"burden", label:"負担額"},
+    {id:"benefit", label:"給付額"},
+    {id:"wish", label:"予算配分要望"}
+  ]},
+  {id:"fiscal", label:"財政", items:[
+    {id:"fiscalhome", label:"ホーム"},
+    {id:"budget", label:"国の歳出入"},
+    {id:"local", label:"地方自治体の歳出入"}
+  ]},
+  {id:"admin", label:"行政手続き", items:[
+    {id:"adminhome", label:"ホーム"},
+    {id:"soon", label:"国の手続き"},
+    {id:"soon", label:"地方自治体の手続き"},
+    {id:"soon", label:"検索"}
+  ]},
+  {id:"vote", label:"選挙・国民投票", items:[
+    {id:"votehome", label:"ホーム"},
+    {id:"election", label:"選挙の投票"},
+    {id:"referendum", label:"国民投票・住民投票"},
+    {id:"signature", label:"署名"}
+  ]}
+];
+var year = "2026", screen = "home", openGroup = "tax", chartMode = "burden";
+function $(id){ return document.getElementById(id); }
+function yen(n){ return n.toLocaleString("ja-JP") + "円"; }
+function total(items){ return items.reduce(function(a,b){ return a + b.amt; }, 0); }
+
+$("sidenav").innerHTML = GROUPS.map(function(g){
+  return '<div class="capgroup">'
+    + '<button type="button" class="cap-toggle" data-group="'+g.id+'" aria-expanded="'+(g.id===openGroup)+'">'+g.label+'</button>'
+    + '<div class="nav'+(g.id===openGroup?" open":"")+'" data-panel="'+g.id+'">'
+    + g.items.map(function(item){
+        var current = item.id!=="soon" && screen===item.id;
+        return '<button type="button" data-nav="'+item.id+'" data-nav-group="'+g.id+'" data-label="'+item.label+'"'
+          + (current ? ' aria-current="page"' : '') + '>'+item.label+'</button>';
+      }).join("")
+    + '</div></div>';
+}).join("");
+var PARENT = {
+  "election-shugiin":"election", "election-sangiin":"election", "election-shicho":"election",
+  "referendum-9jo":"referendum", "referendum-chiji":"referendum",
+  "referendum-shicho":"referendum", "referendum-chocho":"referendum",
+  "signature-shicho":"signature", "signature-soncho":"signature", "signature-chiji":"signature",
+  "election-shicho-result":"election", "referendum-chocho-result":"referendum",
+  "signature-chiji-result":"signature"
+};
+function renderNav(){
+  document.querySelectorAll("[data-group]").forEach(function(btn){
+    btn.setAttribute("aria-expanded", btn.dataset.group===openGroup ? "true" : "false");
+  });
+  document.querySelectorAll("[data-panel]").forEach(function(panel){
+    panel.classList.toggle("open", panel.dataset.panel===openGroup);
+  });
+  document.querySelectorAll("[data-nav]").forEach(function(btn){
+    var current = btn.dataset.nav!=="soon" && (PARENT[screen] || screen)===btn.dataset.nav;
+    if(current){ btn.setAttribute("aria-current","page"); } else { btn.removeAttribute("aria-current"); }
+  });
+}
+var GROUP_OF = {home:"tax",burden:"tax",benefit:"tax",wish:"tax",fiscalhome:"fiscal",budget:"fiscal",local:"fiscal",adminhome:"admin",soon:"admin",votehome:"vote",election:"vote",referendum:"vote",signature:"vote"};
+function goto(id, label){
+  screen = id;
+  var group = GROUP_OF[id] || (/^(election|referendum|signature)-/.test(id) ? "vote" : null);
+  if(group){ openGroup = group; }
+  if(id==="soon" && label){ $("soonTitle").textContent = label; }
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.toggle("active", s.id==="scr-"+id); });
+  renderNav();
+  window.scrollTo({top: Math.max(0, $("main").offsetTop)});
+}
+document.addEventListener("click", function(e){
+  var group = e.target.closest("[data-group]");
+  if(group){ openGroup = group.dataset.group; renderNav(); return; }
+  var nav = e.target.closest("[data-nav]");
+  if(nav){ goto(nav.dataset.nav, nav.dataset.label); return; }
+  var go = e.target.closest("[data-goto]");
+  if(go){ goto(go.dataset.goto, go.dataset.label); }
+});
+
+document.querySelectorAll(".yearpick").forEach(function(el){
+  el.innerHTML = YEARS.map(function(y){
+    return '<button type="button" data-year="'+y+'" aria-pressed="'+(y===year)+'">'+y+'年</button>';
+  }).join("");
+});
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-year]");
+  if(b){ year = b.dataset.year; render(); }
+});
+
+function breakdownHTML(items, colors){
+  var sum = total(items);
+  return {
+    stack: items.map(function(item, i){
+      return '<i style="width:'+(sum===0 ? 0 : item.amt/sum*100)
+        + '%;background:'+colors[i % colors.length]+'"></i>';
+    }).join(""),
+    list: items.map(function(item, i){
+      return '<li><div class="top"><span class="lab">'
+        + '<span class="dot" aria-hidden="true" style="background:'+colors[i % colors.length]+'"></span>'
+        + item.name + '</span>'
+        + '<span class="amt">'+yen(item.amt)
+        + '<span class="pc">'+(sum===0 ? "0" : (item.amt/sum*100).toFixed(1))+'%</span></span></div></li>';
+    }).join("")
+  };
+}
+
+function renderChart(){
+  var isBurden = chartMode === "burden";
+  var kind = isBurden ? "負担額" : "給付額";
+  var values = YEARS.map(function(y){ return total(isBurden ? DATA[y].burden : DATA[y].benefits); });
+  var max = Math.max.apply(null, values.concat([1]));
+  $("barChart").innerHTML = YEARS.map(function(y, i){
+    var v = values[i];
+    return '<button type="button" class="barcol" data-bar-year="'+y+'" aria-current="'+(y===year)+'"'
+      + ' aria-label="'+y+'年'+kind+' '+yen(v)+'">'
+      + '<span class="v">'+Math.round(v/10000).toLocaleString("ja-JP")+'万円</span>'
+      + '<span class="fill" aria-hidden="true" style="height:'+Math.max(12, v/max*180)+'px;background:'
+      + (isBurden ? "#1b4470" : "#0e7c74") + ';opacity:'+(y===year ? 1 : 0.55)+'"></span>'
+      + '<span class="y">'+y+'年</span></button>';
+  }).join("");
+  $("chartTotal").textContent = year + "年　" + kind + "　"
+    + yen(total(isBurden ? DATA[year].burden : DATA[year].benefits)) + " / 年";
+}
+document.querySelectorAll("[data-chart]").forEach(function(b){
+  b.addEventListener("click", function(){
+    chartMode = b.dataset.chart;
+    document.querySelectorAll("[data-chart]").forEach(function(x){
+      x.setAttribute("aria-pressed", x===b ? "true" : "false");
+    });
+    renderChart();
+  });
+});
+$("barChart").addEventListener("click", function(e){
+  var bar = e.target.closest("[data-bar-year]"); if(!bar) return;
+  year = bar.dataset.barYear; render(); goto(chartMode);
+});
+$("chartDetailBtn").addEventListener("click", function(){ goto(chartMode); });
+
+function fiscalHTML(items){
+  return {
+    stack: items.map(function(b){
+      return '<i style="width:'+b.pc+'%;background:'+b.color+'"></i>';
+    }).join(""),
+    list: items.map(function(b){
+      return '<li><div class="top"><span class="lab">'
+        + '<span class="dot" aria-hidden="true" style="background:'+b.color+'"></span>'
+        + b.name + '</span>'
+        + '<span class="amt">'+b.pc+'%</span></div></li>';
+    }).join("")
+  };
+}
+function renderBudget(){
+  var revenue = fiscalHTML(REVENUE), budget = fiscalHTML(BUDGET);
+  $("revenueStack").innerHTML = revenue.stack;
+  $("revenueList").innerHTML = revenue.list;
+  $("budgetStack").innerHTML = budget.stack;
+  $("budgetList").innerHTML = budget.list;
+}
+
+function render(){
+  var d = DATA[year];
+  document.querySelectorAll("[data-year]").forEach(function(x){
+    x.setAttribute("aria-pressed", x.dataset.year===year ? "true" : "false");
+  });
+  renderChart();
+  var burdenColors = d.burden.map(function(b){ return COLORS[b.key]; });
+  var burdenBreakdown = breakdownHTML(d.burden, burdenColors);
+  $("burdenStack").innerHTML = burdenBreakdown.stack;
+  $("burdenRows").innerHTML = burdenBreakdown.list;
+  $("burdenTotal").textContent = yen(total(d.burden));
+  $("distLabel").textContent = "上位" + d.dist + "%";
+  $("distLabel").style.left = (100 - d.dist) + "%";
+  $("distPin").style.left = (100 - d.dist) + "%";
+  $("medTotal").textContent = yen(d.medTotal);
+  $("medSelf").textContent = yen(Math.round(d.medTotal*0.3));
+  $("medBenefit").textContent = yen(d.medTotal - Math.round(d.medTotal*0.3));
+  var childAmt = d.benefits[1].amt;
+  $("childCount").textContent = "1人";
+  $("childMonthly").textContent = yen(Math.round(childAmt/12));
+  $("childYearly").textContent = yen(childAmt);
+  var benefitBreakdown = breakdownHTML(d.benefits, BENEFIT_COLORS);
+  $("benefitStack").innerHTML = benefitBreakdown.stack;
+  $("benefitRows").innerHTML = benefitBreakdown.list;
+  $("benefitTotal").textContent = yen(total(d.benefits));
+  $("pension").textContent = yen(d.pension);
+  renderBudget();
+}
+
+var LOCAL_BUDGET = [
+  {name:"民生費", color:"#0e7c74"},
+  {name:"教育費", color:"#5b4fa6"},
+  {name:"土木費", color:"#b97a12"},
+  {name:"衛生費", color:"#2b6cb0"},
+  {name:"総務費", color:"#1b4470"},
+  {name:"公債費", color:"#5b6b82"},
+  {name:"その他", color:"#b23a6d"}
+];
+function setupWish(prefix, items){
+  var wish = items.map(function(){ return 0; });
+  $(prefix+"List").innerHTML = items.map(function(b, i){
+    return '<div class="w"><label for="'+prefix+i+'">'+b.name+'</label>'
+      + '<input type="range" id="'+prefix+i+'" min="0" max="100" step="1" value="0" aria-label="'+b.name+'">'
+      + '<span class="val" id="'+prefix+'Val'+i+'">0</span></div>';
+  }).join("");
+  function renderWish(){
+    var sum = wish.reduce(function(a,b){ return a+b; }, 0);
+    $(prefix+"Total").textContent = sum;
+    wish.forEach(function(v, i){ $(prefix+"Val"+i).textContent = v; });
+    $(prefix+"Bar").innerHTML = items.map(function(b, i){
+      return '<i style="width:'+wish[i]+'%;background:'+b.color+'"></i>';
+    }).join("");
+    $(prefix+"Send").disabled = sum !== 100;
+  }
+  items.forEach(function(b, i){
+    $(prefix+i).addEventListener("input", function(e){
+      wish[i] = Number(e.target.value);
+      $(prefix+"Msg").classList.remove("show");
+      renderWish();
+    });
+  });
+  $(prefix+"Even").addEventListener("click", function(){
+    var base = Math.floor(100/items.length), rest = 100 - base*items.length;
+    wish = items.map(function(_, i){ return base + (i<rest ? 1 : 0); });
+    wish.forEach(function(v, i){ $(prefix+i).value = v; });
+    $(prefix+"Msg").classList.remove("show");
+    renderWish();
+  });
+  $(prefix+"Send").addEventListener("click", function(){
+    var m = $(prefix+"Msg");
+    m.textContent = "提出完了";
+    m.classList.add("show");
+  });
+  renderWish();
+}
+document.querySelectorAll("[data-choice-group]").forEach(function(group){
+  var voteBtn = document.querySelector('[data-vote-for="'+group.id+'"]');
+  group.querySelectorAll(".choice").forEach(function(choice){
+    choice.addEventListener("click", function(){
+      group.querySelectorAll(".choice").forEach(function(c){
+        c.setAttribute("aria-pressed", c===choice ? "true" : "false");
+      });
+      voteBtn.disabled = false;
+    });
+  });
+  voteBtn.addEventListener("click", function(){
+    group.querySelectorAll(".choice").forEach(function(c){ c.disabled = true; });
+    voteBtn.disabled = true;
+    var m = $(group.id+"Msg");
+    m.textContent = "投票完了";
+    m.classList.add("show");
+  });
+});
+document.querySelectorAll("[data-sign]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var count = Number(btn.dataset.count) + 1, need = Number(btn.dataset.need);
+    $(btn.dataset.sign+"Count").textContent = count.toLocaleString("ja-JP");
+    $(btn.dataset.sign+"Bar").style.width = (count/need*100) + "%";
+    btn.disabled = true;
+    var m = $(btn.dataset.sign+"Msg");
+    m.textContent = "署名完了";
+    m.classList.add("show");
+  });
+});
+setupWish("wishNational", BUDGET);
+setupWish("wishLocal", LOCAL_BUDGET);
+render();
+</script>
+</body>
+</html>
